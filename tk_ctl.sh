@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# thermal_killer_z9(CN)_v1.1 - WebUI backend controller (zero background daemon)
+# thermal_killer_z9(CN)_v1.2 - WebUI backend controller (zero background daemon)
 
 MODDIR="${0%/*}"
 LOCK="$MODDIR/.daemon.lock"
@@ -45,6 +45,9 @@ restart_gamewatch() {
   else
     am force-stop com.vivo.gamewatch 2>/dev/null
   fi
+  if [ -r /data/adb/modules/gamecube_z9_cn/gc_ctl.sh ]; then
+    (sleep 4; sh /data/adb/modules/gamecube_z9_cn/gc_ctl.sh sync >/dev/null 2>&1) </dev/null >/dev/null 2>&1 &
+  fi
 }
 
 restore_fla() {
@@ -75,15 +78,6 @@ apply_fps_on() {
   settings put system gamewatch_game_target_fps 0 >/dev/null 2>&1
   setprop persist.vendor.vperf_launch_thermal false 2>/dev/null
   setprop persist.vivo.benchmark_thermal.enable 1 2>/dev/null
-}
-
-restore_extra_services() {
-  for _s in android.thermal-hal vivo-vperf-hal-1-0 vendor.perfservice vendor.vivoperfservice; do
-    start "$_s" 2>/dev/null
-    setprop ctl.start "$_s" 2>/dev/null
-  done
-  setprop ctl.interface_start android.hardware.thermal@2.0::IThermal/default 2>/dev/null
-  setprop ctl.interface_start vendor.vivo.hardware.vperf@1.0::IVPerf/default 2>/dev/null
 }
 
 emit_json() {
@@ -122,20 +116,19 @@ emit_json() {
 
   _cap=$(read_val cap_mode force)
   _flam=$(read_val fla_mode disable)
-  _ext=$(read_val extra_services on)
   _gpum=$(read_val gpu_mode unlock)
   _fpsm=$(read_val fps_mode unlock)
   _guard=$(read_val temp_guard off)
   _glock=$(read_val gpu_lock_max off)
   _clock=$(read_val cpu_lock_max off)
 
-  printf '{"version":"v1.1","model":"%s","running":%s,"pid":"%s","cpu":{"p0":[%s,%s],"p4":[%s,%s],"p7":[%s,%s]},"gpu":{"cur":%s,"max":%s,"busy":%s,"minPwr":%s,"thermPwr":%s},"temp":{"bat":%s,"skin":%s,"shell":%s},"sys":{"te":"%s","fla":%s,"tfa":"%s"},"cfg":{"cap_mode":"%s","fla_mode":"%s","extra_services":"%s","gpu_mode":"%s","fps_mode":"%s","temp_guard":"%s","gpu_lock_max":"%s","cpu_lock_max":"%s"}}\n' \
+  printf '{"version":"v1.2","model":"%s","running":%s,"pid":"%s","cpu":{"p0":[%s,%s],"p4":[%s,%s],"p7":[%s,%s]},"gpu":{"cur":%s,"max":%s,"busy":%s,"minPwr":%s,"thermPwr":%s},"temp":{"bat":%s,"skin":%s,"shell":%s},"sys":{"te":"%s","fla":%s,"tfa":"%s"},"cfg":{"cap_mode":"%s","fla_mode":"%s","gpu_mode":"%s","fps_mode":"%s","temp_guard":"%s","gpu_lock_max":"%s","cpu_lock_max":"%s"}}\n' \
     "${_model:-V2361A}" "$_run" "$_pid" \
     "${_p0c:-0}" "${_p0m:-0}" "${_p4c:-0}" "${_p4m:-0}" "${_p7c:-0}" "${_p7m:-0}" \
     "${_gc:-0}" "${_gm:-0}" "${_gb:-0}" "${_gmp:-7}" "${_gtp:-0}" \
     "${_bat:-0}" "${_skin:-0}" "${_shell:-0}" \
     "${_te:-stopped}" "${_fla:-0}" "${_tfa:-false}" \
-    "$_cap" "$_flam" "$_ext" "$_gpum" "$_fpsm" "$_guard" "$_glock" "$_clock"
+    "$_cap" "$_flam" "$_gpum" "$_fpsm" "$_guard" "$_glock" "$_clock"
 }
 
 case "$1" in
@@ -152,7 +145,6 @@ case "$1" in
     case "$_k" in
       cap_mode)       case "$_v" in force|manual) ;; *) exit 1 ;; esac ;;
       fla_mode)       case "$_v" in disable|observe) ;; *) exit 1 ;; esac ;;
-      extra_services) case "$_v" in on|off|all) ;; *) exit 1 ;; esac ;;
       gpu_mode)       case "$_v" in unlock|off) ;; *) exit 1 ;; esac ;;
       fps_mode)       case "$_v" in unlock|off) ;; *) exit 1 ;; esac ;;
       gpu_lock_max)   case "$_v" in on|off) ;; *) exit 1 ;; esac ;;
@@ -204,15 +196,6 @@ case "$1" in
           apply_fps_off
         fi
         ;;
-      extra_services)
-        if [ "$_v" = "off" ]; then
-          restore_extra_services
-        elif [ "$_v" = "on" ]; then
-          start android.thermal-hal 2>/dev/null
-          setprop ctl.start android.thermal-hal 2>/dev/null
-          setprop ctl.interface_start android.hardware.thermal@2.0::IThermal/default 2>/dev/null
-        fi
-        ;;
     esac
     emit_json
     ;;
@@ -225,8 +208,6 @@ case "$1" in
     if alive && [ ! -f "$FLAG" ]; then
       [ -e /sys/rsc/fas/fla_enable ] && printf '0\n' > /sys/rsc/fas/fla_enable 2>/dev/null
       apply_fps_on
-      start android.thermal-hal 2>/dev/null
-      setprop ctl.start android.thermal-hal 2>/dev/null
     fi
     touch "$MODDIR/.reload" 2>/dev/null
     emit_json

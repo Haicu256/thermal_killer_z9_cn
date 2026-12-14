@@ -14,6 +14,3 @@ settings put system gamewatch_game_target_fps -1 >/dev/null 2>&1
 setprop persist.vendor.vperf_launch_thermal true 2>/dev/null
 setprop persist.vivo.benchmark_thermal.enable 0 2>/dev/null
 start thermal-engine 2>/dev/null
-for s in vivo-vperf-hal-1-0 vendor.perfservice vendor.vivoperfservice; do
-  start "$s" 2>/dev/null
-done

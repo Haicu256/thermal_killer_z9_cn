@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Thermal Killer Z9 CN v1.1</title>
+<title>Thermal Killer Z9 CN v1.2</title>
 <style>
   :root {
     --bg: #0d1017;
@@ -246,7 +246,7 @@
 <body>
   <div class="header">
     <div class="title">Thermal Killer Z9 CN</div>
-    <span class="badge" id="verBadge">v1.1</span>
+    <span class="badge" id="verBadge">v1.2</span>
   </div>
 
   <div class="card">
@@ -379,16 +379,6 @@
         <span class="slider"></span>
       </label>
     </div>
-    <div class="row">
-      <div class="row-info">
-        <div class="row-name">Dừng dịch vụ phụ (vperf / vivoperf)</div>
-        <div class="row-desc">Ngăn dịch vụ hiệu năng hệ thống hạ xung ngược lại khi máy ấm.</div>
-      </div>
-      <label class="switch">
-        <input type="checkbox" id="sw_extra_services" data-key="extra_services" data-on="on" data-off="off" />
-        <span class="slider"></span>
-      </label>
-    </div>
     <div style="padding-top:10px;border-top:1px solid #202736;">
       <div class="row-name">Bảo vệ quá nhiệt tự động (temp_guard)</div>
       <div class="row-desc">Tự tạm trả điều khiển nhiệt &amp; mở khóa sàn CPU/GPU nếu nhiệt SoC chạm ngưỡng:</div>
@@ -404,7 +394,7 @@
 
   <div class="note">
     Nên TẮT module khi không chơi game để máy mát &amp; tiết kiệm pin.<br />
-    Mọi thay đổi có hiệu lực ngay sau 1 giây — không cần khởi động lại.
+    Mọi thay đổi có hiệu lực trong vài giây (chu kỳ canh 10s, không dừng vperf/perfservice) — không cần khởi động lại.
   </div>
 
   <div id="toast"></div>
@@ -488,7 +478,7 @@
 
   function render(d) {
     if (!d) return;
-    document.getElementById("verBadge").textContent = d.version || "v1.1";
+    document.getElementById("verBadge").textContent = d.version || "v1.2";
     var runEl = document.getElementById("stRun");
     var subEl = document.getElementById("stSub");
     var pBtn = document.getElementById("btnPower");

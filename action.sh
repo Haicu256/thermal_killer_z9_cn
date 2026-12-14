@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Action toggle ON/OFF for thermal_killer_z9(CN)_v1.1 (iQOO Z9 CN - V2361A)
+# Action toggle ON/OFF for thermal_killer_z9(CN)_v1.2 (iQOO Z9 CN - V2361A)
 
 MODDIR=${0%/*}
 FLAG="$MODDIR/toggle_off"
@@ -24,16 +24,28 @@ restart_gamewatch() {
   else
     am force-stop com.vivo.gamewatch 2>/dev/null
   fi
+  if [ -r /data/adb/modules/gamecube_z9_cn/gc_ctl.sh ]; then
+    (sleep 4; sh /data/adb/modules/gamecube_z9_cn/gc_ctl.sh sync >/dev/null 2>&1) </dev/null >/dev/null 2>&1 &
+  fi
 }
 
 if alive && [ ! -f "$FLAG" ]; then
   # ---- ON -> OFF (100% Stock Restore for V2361A) ----
   touch "$FLAG"
-  for proc in /proc/[0-9]*; do
-    pid=${proc##*/}; [ "$pid" = "$$" ] && continue
-    case "$(tr "\0" " " < "$proc/cmdline" 2>/dev/null)" in
-      *"/vivo_iqoo_thermal_killer/service.sh --daemon-loop"*) kill "$pid" 2>/dev/null ;;
-    esac
+  if [ -f "$LOCK" ]; then
+    _lp=$(cat "$LOCK" 2>/dev/null)
+    [ -n "$_lp" ] && kill "$_lp" 2>/dev/null
+  fi
+  _bb=""; [ -x /data/adb/ksu/bin/busybox ] && _bb=/data/adb/ksu/bin/busybox
+  _pids=""
+  if [ -n "$_bb" ]; then
+    _pids=$("$_bb" pgrep -f 'vivo_iqoo_thermal_killer/service.sh --daemon-loop' 2>/dev/null)
+  elif command -v pgrep >/dev/null 2>&1; then
+    _pids=$(pgrep -f 'vivo_iqoo_thermal_killer/service.sh --daemon-loop' 2>/dev/null)
+  fi
+  for pid in $_pids; do
+    [ "$pid" = "$$" ] && continue
+    kill "$pid" 2>/dev/null
   done
   rm -f "$LOCK"
 
@@ -63,15 +75,10 @@ if alive && [ ! -f "$FLAG" ]; then
   setprop persist.vivo.benchmark_thermal.enable 0 2>/dev/null
 
   start thermal-engine 2>/dev/null; setprop ctl.start thermal-engine 2>/dev/null
-  for s in android.thermal-hal vivo-vperf-hal-1-0 vendor.perfservice vendor.vivoperfservice; do
-    start "$s" 2>/dev/null; setprop ctl.start "$s" 2>/dev/null
-  done
-  setprop ctl.interface_start android.hardware.thermal@2.0::IThermal/default 2>/dev/null
-  setprop ctl.interface_start vendor.vivo.hardware.vperf@1.0::IVPerf/default 2>/dev/null
 
   sleep 2
   desc "[⚪ OFF · Đã trả zin 100%] Bấm Thao tác (Action) hoặc WebUI để BẬT tắt nhiệt + giữ FPS gốc."
-  echo "thermal_killer_z9(CN)_v1.1: OFF (DA TRA ZIN 100%)"
+  echo "thermal_killer_z9(CN)_v1.2: OFF (DA TRA ZIN 100%)"
   echo "- fla_enable / min_cap: $(cat /sys/rsc/fas/fla_enable 2>/dev/null) / $(cat /sys/rsc/fas/fla_min_cap_guarantee 2>/dev/null)"
   echo "- thermal_fps_adjuster: $(getprop persist.debug.rms.thermal_fps_adjuster)"
   echo "- thermal-engine:       $(getprop init.svc.thermal-engine)"
@@ -84,7 +91,7 @@ else
   sleep 2
   if alive; then
     desc "[✅ ON · Đang chạy] Đã tắt bóp nhiệt CPU/GPU + giữ FPS gốc (60/90/120Hz). Mở WebUI hoặc bấm Action để chỉnh/tắt."
-    echo "thermal_killer_z9(CN)_v1.1: ON"
+    echo "thermal_killer_z9(CN)_v1.2: ON"
     echo "- daemon PID:           $(cat "$LOCK")"
     echo "- fla_enable / min_cap: $(cat /sys/rsc/fas/fla_enable 2>/dev/null) / $(cat /sys/rsc/fas/fla_min_cap_guarantee 2>/dev/null)"
     echo "- thermal_fps_adjuster: $(getprop persist.debug.rms.thermal_fps_adjuster)"

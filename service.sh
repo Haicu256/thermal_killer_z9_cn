@@ -1,6 +1,6 @@
 #!/system/bin/sh
-# thermal_killer_z9(CN)_v1.1 - Pure build for vivo iQOO Z9 CN (V2361A / PD2361 / SM7550 / OriginOS 5)
-# Zero dead code, zero non-existent nodes, zero system/vendor mounts.
+# thermal_killer_z9(CN)_v1.2 - Pure thermal-only build for vivo iQOO Z9 CN (V2361A / PD2361 / SM7550 / OriginOS 5)
+# Zero dead code, zero perf-HAL killing, spaced 10s loop, zero system/vendor mounts.
 
 MODDIR=${0%/*}
 [ -f "$MODDIR/toggle_off" ] && [ -z "$1" ] && exit 0
@@ -9,7 +9,7 @@ LOG="$MODDIR/thermal_killer.log"
 LOCK="$MODDIR/.daemon.lock"
 ORIG="$MODDIR/orig_state"
 
-INTERVAL=1
+INTERVAL=10
 CYCLE=0
 LOG_WRITE_COUNT=0
 LAST_LOG_MESSAGE=
@@ -18,7 +18,6 @@ LAST_LOG_MESSAGE=
 CAP_MODE=force          # force | manual
 FLA_MODE=disable        # disable | observe
 HEATCTL_MODE=auto       # auto | disable | observe
-EXTRA_SERVICES=on       # on | off | all
 GPU_MODE=unlock         # unlock | off
 FPS_MODE=unlock         # unlock | off
 GUARD_LIMIT=0           # 0 (off) or 60..100 (°C)
@@ -31,8 +30,6 @@ DISCOVERY_LAST_CYCLE=-100
 GPU_LAST_CYCLE=-100
 FPS_LAST_CYCLE=-100
 FPS_INIT_DONE=0
-EXTRA_IFACE_DONE=0
-EXTRA_LOGGED=
 GPU_LOCK_APPLIED=0
 CPU_LOCK_APPLIED=0
 
@@ -68,7 +65,7 @@ HEATCTL_LAST_STATE=""
 
 GUARD_ON=0
 GUARD_HYST=5000
-GUARD_HOLD=60
+GUARD_HOLD=6
 GUARD_SINCE=0
 GUARD_ZONES=""
 ZONE_SKIN=""
@@ -155,16 +152,14 @@ read_config() {
     SERVICE_LAST_CYCLE=-100
     GPU_LAST_CYCLE=-100
     FPS_LAST_CYCLE=-100
-    EXTRA_IFACE_DONE=0
     FPS_INIT_DONE=0
   fi
-  [ $((CYCLE - CONFIG_LAST_CYCLE)) -ge 5 ] || return 0
+  [ $((CYCLE - CONFIG_LAST_CYCLE)) -ge 1 ] || return 0
   CONFIG_LAST_CYCLE=$CYCLE
 
   CAP_MODE=force
   FLA_MODE=disable
   HEATCTL_MODE=auto
-  EXTRA_SERVICES=on
   GPU_MODE=unlock
   FPS_MODE=unlock
   GUARD_LIMIT=0
@@ -182,10 +177,6 @@ read_config() {
   if [ -f "$MODDIR/heatctl_mode" ]; then
     IFS= read -r v < "$MODDIR/heatctl_mode" 2>/dev/null
     case "$v" in auto|disable|observe) HEATCTL_MODE="$v" ;; esac
-  fi
-  if [ -f "$MODDIR/extra_services" ]; then
-    IFS= read -r v < "$MODDIR/extra_services" 2>/dev/null
-    case "$v" in on|off|all) EXTRA_SERVICES="$v" ;; esac
   fi
   if [ -f "$MODDIR/gpu_mode" ]; then
     IFS= read -r v < "$MODDIR/gpu_mode" 2>/dev/null
@@ -214,7 +205,7 @@ read_config() {
 }
 
 discover_cooling_nodes() {
-  [ $((CYCLE - DISCOVERY_LAST_CYCLE)) -ge 30 ] || return 0
+  [ $((CYCLE - DISCOVERY_LAST_CYCLE)) -ge 6 ] || return 0
   DISCOVERY_LAST_CYCLE=$CYCLE
   nodes=""
   for d in /sys/class/thermal/cooling_device*; do
@@ -270,7 +261,7 @@ guard_check() {
 }
 
 block_services() {
-  [ $((CYCLE - SERVICE_LAST_CYCLE)) -ge 5 ] || return 0
+  [ $((CYCLE - SERVICE_LAST_CYCLE)) -ge 1 ] || return 0
   SERVICE_LAST_CYCLE=$CYCLE
 
   ts=$(getprop init.svc.thermal-engine 2>/dev/null)
@@ -281,41 +272,10 @@ block_services() {
       ;;
   esac
 
-  # Zero-fork scan of /proc/PID/comm for thermal-engine-v2
-  for proc in /proc/[0-9]*; do
-    pid=${proc##*/}
+  for pid in $(pidof thermal-engine thermal-engine-v2 2>/dev/null); do
     [ "$pid" = "$$" ] && continue
-    [ -r "$proc/comm" ] || continue
-    IFS= read -r comm < "$proc/comm" 2>/dev/null
-    case "$comm" in
-      thermal-engine*) kill -9 "$pid" 2>/dev/null ;;
-    esac
+    kill -9 "$pid" 2>/dev/null
   done
-
-  [ "$EXTRA_SERVICES" = "off" ] && return 0
-  svc_list="vivo-vperf-hal-1-0 vendor.perfservice vendor.vivoperfservice"
-  [ "$EXTRA_SERVICES" = "all" ] && svc_list="android.thermal-hal $svc_list"
-
-  stopped_now=""
-  for s in $svc_list; do
-    st=$(getprop init.svc.$s 2>/dev/null)
-    case "$st" in
-      running|restarting|stopping)
-        stop "$s" 2>/dev/null
-        setprop ctl.stop "$s" 2>/dev/null
-        stopped_now="${stopped_now:+$stopped_now }$s($st)"
-        ;;
-    esac
-  done
-  if [ -n "$stopped_now" ] && [ "$stopped_now" != "$EXTRA_LOGGED" ]; then
-    EXTRA_LOGGED="$stopped_now"
-    log "Da dung dich vu phu: $stopped_now"
-  fi
-  if [ "$EXTRA_IFACE_DONE" = "0" ]; then
-    EXTRA_IFACE_DONE=1
-    [ "$EXTRA_SERVICES" = "all" ] && setprop ctl.interface_stop android.hardware.thermal@2.0::IThermal/default 2>/dev/null
-    setprop ctl.interface_stop vendor.vivo.hardware.vperf@1.0::IVPerf/default 2>/dev/null
-  fi
 }
 
 handle_rsc_and_walt() {
@@ -343,7 +303,7 @@ handle_rsc_and_walt() {
     fi
   fi
 
-  if [ $((CYCLE % 5)) -eq 1 ] && [ -e "$RSC_HEATCTL" ]; then
+  if [ $((CYCLE % 2)) -eq 1 ] && [ -e "$RSC_HEATCTL" ]; then
     st=$(grep -m 1 -E 'enable cpulimit|disable cpulimit|halt_cpu' "$RSC_HEATCTL" 2>/dev/null | tr '\n\t\r' ' ')
     case "$st" in
       *"enable cpulimit"*)
@@ -403,7 +363,7 @@ clear_cooling_and_caps() {
 }
 
 unlock_gpu_and_fps() {
-  if [ "$GPU_MODE" = "unlock" ] && [ $((CYCLE - GPU_LAST_CYCLE)) -ge 30 ]; then
+  if [ "$GPU_MODE" = "unlock" ] && [ $((CYCLE - GPU_LAST_CYCLE)) -ge 3 ]; then
     GPU_LAST_CYCLE=$CYCLE
     if [ -r "$KGSL_MAX_MHZ" ]; then
       IFS= read -r gcur < "$KGSL_MAX_MHZ" 2>/dev/null
@@ -420,7 +380,7 @@ unlock_gpu_and_fps() {
     fi
   fi
 
-  if [ "$FPS_MODE" = "unlock" ] && [ $((CYCLE - FPS_LAST_CYCLE)) -ge 30 ]; then
+  if [ "$FPS_MODE" = "unlock" ] && [ $((CYCLE - FPS_LAST_CYCLE)) -ge 3 ]; then
     FPS_LAST_CYCLE=$CYCLE
     cmd thermalservice override-status 0 >/dev/null 2>&1
     cmd thermalservice inject-temperature SKIN NONE skin 30.0 >/dev/null 2>&1
@@ -433,6 +393,9 @@ unlock_gpu_and_fps() {
         for gwp in $(pidof com.vivo.gamewatch 2>/dev/null); do
           kill "$gwp" 2>/dev/null
         done
+        if [ -r /data/adb/modules/gamecube_z9_cn/gc_ctl.sh ]; then
+          (sleep 4; sh /data/adb/modules/gamecube_z9_cn/gc_ctl.sh sync >/dev/null 2>&1) </dev/null >/dev/null 2>&1 &
+        fi
       fi
       settings put system gamewatch_game_target_fps 0 >/dev/null 2>&1
       setprop persist.vendor.vperf_launch_thermal false 2>/dev/null
@@ -443,7 +406,7 @@ unlock_gpu_and_fps() {
 }
 
 log_z9_snapshot() {
-  [ $((CYCLE % 30)) -eq 1 ] || return 0
+  [ $((CYCLE % 6)) -eq 1 ] || return 0
   IFS= read -r c0 < /sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq 2>/dev/null
   IFS= read -r m0 < /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 2>/dev/null
   IFS= read -r c4 < /sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq 2>/dev/null
@@ -546,10 +509,25 @@ run_cycle() {
 }
 
 kill_existing_daemons() {
-  for proc in /proc/[0-9]*; do
-    pid=${proc##*/}
+  if [ -f "$LOCK" ]; then
+    _lp=$(cat "$LOCK" 2>/dev/null)
+    if [ -n "$_lp" ] && [ "$_lp" != "$$" ]; then
+      case "$(tr '\0' ' ' < "/proc/$_lp/cmdline" 2>/dev/null)" in
+        *"/vivo_iqoo_thermal_killer/service.sh --daemon-loop"*) kill "$_lp" 2>/dev/null ;;
+      esac
+    fi
+  fi
+  _bb=""
+  [ -x /data/adb/ksu/bin/busybox ] && _bb=/data/adb/ksu/bin/busybox
+  _pids=""
+  if [ -n "$_bb" ]; then
+    _pids=$("$_bb" pgrep -f 'vivo_iqoo_thermal_killer/service.sh --daemon-loop' 2>/dev/null)
+  elif command -v pgrep >/dev/null 2>&1; then
+    _pids=$(pgrep -f 'vivo_iqoo_thermal_killer/service.sh --daemon-loop' 2>/dev/null)
+  fi
+  for pid in $_pids; do
     [ "$pid" = "$$" ] && continue
-    case "$(tr '\0' ' ' < "$proc/cmdline" 2>/dev/null)" in
+    case "$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null)" in
       *"/vivo_iqoo_thermal_killer/service.sh --daemon-loop"*) kill "$pid" 2>/dev/null ;;
     esac
   done
@@ -565,7 +543,7 @@ if [ "$1" = "--daemon-loop" ]; then
   echo -1000 > /proc/self/oom_score_adj 2>/dev/null
   init_hw_caps
   read_config
-  log "thermal_killer_z9(CN)_v1.1 daemon started PID=$$ cap=${CAP_MODE} fla=${FLA_MODE} heatctl=${HEATCTL_MODE} extra=${EXTRA_SERVICES} gpu=${GPU_MODE} fps=${FPS_MODE} guard=${GUARD_LIMIT} glock=${GPU_LOCK_MAX} clock=${CPU_LOCK_MAX}"
+  log "thermal_killer_z9(CN)_v1.2 daemon started PID=$$ interval=${INTERVAL}s cap=${CAP_MODE} fla=${FLA_MODE} heatctl=${HEATCTL_MODE} gpu=${GPU_MODE} fps=${FPS_MODE} guard=${GUARD_LIMIT} glock=${GPU_LOCK_MAX} clock=${CPU_LOCK_MAX}"
   while :; do
     [ -f "$MODDIR/toggle_off" ] && exit 0
     run_cycle

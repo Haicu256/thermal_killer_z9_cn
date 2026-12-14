@@ -1,4 +1,4 @@
-# thermal_killer_z9(CN)_v1.1
+# thermal_killer_z9(CN)_v1.2
 
 > **Module KernelSU tối ưu riêng cho vivo iQOO Z9 bản nội địa Trung Quốc (`V2361A` / `PD2361`)** — Có sẵn **WebUI KernelSU**, tắt bóp nhiệt CPU/GPU, chống khóa tụt 90/60 FPS mà vẫn giữ Hz linh hoạt (60/90/120Hz), kèm tùy chọn **khóa trần xung GPU/CPU** (mặc định TẮT).
 >
@@ -16,8 +16,8 @@
 - **Kiến trúc an toàn:** **0 mount** (không có thư mục `system/` hay `vendor/`, không chạm phân vùng `EROFS`), an toàn tuyệt đối khi Soft Reboot.
 
 ### 2. Tính năng chính
-- **Gỡ bóp xung CPU & GPU liên tục (vòng lặp 1s tối ưu, hạn chế fork):**
-  - Dừng `thermal-engine` (`thermal-engine-v2`) và các dịch vụ phụ (`vivo-vperf-hal-1-0`, `vendor.perfservice`, `vendor.vivoperfservice`).
+- **Gỡ bóp xung CPU & GPU nhẹ nền (vòng lặp 10s, ~0,17% CPU 1 nhân):**
+  - Chỉ dừng `thermal-engine` (`thermal-engine-v2`), **giữ nguyên** `vivo-vperf-hal-1-0`, `vendor.perfservice`, `vendor.vivoperfservice` để không mất perf-lock và không báo lỗi `IVPerf` trên logcat.
   - Xả `cur_state = 0` trên đúng 35 cooling device CPU/GPU/DDR/display-fps có thật trên `V2361A` (giữ nguyên bảo vệ cho `ufs`, `modem`, `wlan`, `cdsp`).
   - Khôi phục trần xung CPU (`policy0/4/7`) và mở trần GPU (`975 MHz`, `thermal_pwrlevel = 0`).
   - Tắt Vivo RSC **FLA** (`/sys/rsc/fas/fla_enable = 0`, `fla_min_cap_guarantee = 1000`) và **heatctl** (`/sys/rsc/svp/cpulimit` → `88000060 0`).
@@ -31,7 +31,7 @@
   - Rút gọn `sepolicy.rule` chỉ giữ đúng 5 nhãn SELinux thực tế trên `V2361A`.
 - **KernelSU WebUI tích hợp (`webroot/index.html` + `tk_ctl.sh`):**
   - Theo dõi trực tiếp mỗi 3 giây: nhiệt độ Pin / Skin / Shell, xung thực tế 3 cụm CPU (`policy0/4/7`), xung & % tải GPU, trạng thái `thermal-engine` / `FLA` / `TFA` / `Temp Guard`.
-  - Bật/tắt toàn bộ module (ON/OFF), cấu hình `fps_mode`, `gpu_mode`, `fla_mode`, `cap_mode`, `extra_services`, `temp_guard` và khôi phục mặc định ngay trên giao diện — có hiệu lực tức thì không cần Soft Reboot.
+  - Bật/tắt toàn bộ module (ON/OFF), cấu hình `fps_mode`, `gpu_mode`, `fla_mode`, `cap_mode`, `temp_guard` và khôi phục mặc định ngay trên giao diện — có hiệu lực tức thì không cần Soft Reboot.
 - **Tùy chọn khóa cứng xung trần GPU / CPU (Opt-in — Mặc định TẮT):**
   - `gpu_lock_max`: Giữ sàn `min_pwrlevel = 0` (`975 MHz` liên tục) cho tác vụ benchmark / test game nặng.
   - `cpu_lock_max`: Giữ sàn `scaling_min_freq` 3 cụm CPU ở mức trần (`1.80 / 2.40 / 2.63 GHz`).
@@ -41,7 +41,7 @@
   - Khi bấm **OFF** (hoặc khi gỡ module nhờ `uninstall.sh`), tự động khôi phục: `fla_enable = 1`, `fla_min_cap_guarantee = 850`, `sched_enable_tp`, `min_pwrlevel = 7`, CPU `scaling_min_freq` zin, `cmd thermalservice reset`, `persist.debug.rms.thermal_fps_adjuster = true` + khởi động lại `com.vivo.gamewatch`, `gamewatch_game_target_fps = -1`, bật lại `thermal-engine` và các dịch vụ phụ.
 
 ### 3. Hướng dẫn cài đặt & sử dụng
-1. Tải `thermal_killer_z9(CN)_v1.1.zip` từ mục **[Releases](../../releases)**.
+1. Tải `thermal_killer_z9_cn_v1.2.zip` từ mục **[Releases](../../releases)**.
 2. Mở **KernelSU → Module → Cài đặt** → chọn file ZIP → **Soft Reboot** 1 lần.
    *(Module dùng `id=vivo_iqoo_thermal_killer`, có thể nâng cấp đè lên các bản cũ; nếu đang ở trạng thái OFF thì sau khi Soft Reboot bấm nút **Thao tác / Action** hoặc mở **WebUI** để bật ON).*
 3. **Bật / Tắt & tinh chỉnh hàng ngày:** Bấm nút **Mở (WebUI)** hoặc **Thao tác (`Action`)** trong KernelSU — đổi trạng thái ngay lập tức, không cần Soft Reboot.
@@ -56,7 +56,6 @@ Có thể chỉnh trực tiếp trong **WebUI KernelSU**, hoặc ghi 1 dòng và
 | `cap_mode` | `force` | `force` \| `manual` | `force`: tự nâng trần `scaling_max_freq` về tối đa; `manual`: nhường cho Scene/tool ngoài |
 | `fla_mode` | `disable` | `disable` \| `observe` | Tắt hoặc chỉ quan sát `/sys/rsc/fas/fla_enable` |
 | `heatctl_mode` | `auto` | `auto` \| `disable` \| `observe` | Ghi `88000060 0` vào `/sys/rsc/svp/cpulimit` |
-| `extra_services` | `on` | `on` \| `off` \| `all` | `on`: dừng `vperf`/`perfservice`; `all`: dừng thêm `android.thermal-hal` |
 | `gpu_mode` | `unlock` | `unlock` \| `off` | Mở trần GPU lên mức phần cứng cao nhất (`975 MHz`) |
 | `fps_mode` | `unlock` | `unlock` \| `off` | Bật/tắt bộ chống khóa 90/60 FPS (`ThermalService` + `GameWatch` + `display-fps`) |
 | `temp_guard` | `off` | `off` \| `60`..`100` (°C) | Van an toàn nhiệt CPU/GPU (vd: `echo 90 > temp_guard` — vượt ngưỡng tự trả điều khiển nhiệt cho vivo) |
