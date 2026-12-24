@@ -1,7 +1,7 @@
 id=vivo_iqoo_thermal_killer
-name=thermal_killer_z9(CN)_v1.2
-version=v1.2
-versionCode=120
+name=thermal_killer_z9(CN)_v1.2.1
+version=v1.2.1
+versionCode=121
 author=Custom Pure Build for iQOO Z9 CN (V2361A / PD2361)
 updateJson=https://raw.githubusercontent.com/Haicu256/thermal_killer_z9_cn/main/update.json
 description=[✅ ON · Đang chạy] Đã tắt bóp nhiệt CPU/GPU + giữ FPS gốc (60/90/120Hz), giữ nguyên vperf/perfservice, chu kỳ canh nhẹ 10s. Bấm Action hoặc WebUI để chỉnh/tắt.

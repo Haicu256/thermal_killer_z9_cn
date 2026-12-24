@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -31,7 +31,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-bottom: 14px;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
   .title { font-size: 19px; font-weight: 700; }
   .badge {
@@ -42,6 +50,33 @@
     background: var(--accent-dim);
     color: var(--accent);
     border: 1px solid rgba(255, 107, 74, 0.35);
+    flex-shrink: 0;
+  }
+  .lang-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .lang-btn:active {
+    background: #1d2433;
+    border-color: var(--accent);
+  }
+  .lang-btn svg {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+    flex-shrink: 0;
   }
   .card {
     background: var(--card);
@@ -60,6 +95,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
   }
   .power-bar {
     display: flex;
@@ -222,6 +258,95 @@
     text-align: center;
     margin-top: 6px;
   }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 14, 0.72);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 120;
+    padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 520px) {
+    .modal-backdrop { align-items: center; }
+  }
+  .modal-sheet {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .modal-close {
+    border: 1px solid var(--border);
+    background: #1d2433;
+    color: var(--muted);
+    border-radius: 9px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .lang-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .lang-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    background: #10141d;
+    border: 1px solid #232c3d;
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .lang-opt.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+  }
+  .lang-opt-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .lang-opt-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .lang-opt.active .lang-opt-name { color: var(--accent); }
+  .lang-opt-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .lang-check {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
   #toast {
     position: fixed;
     left: 50%;
@@ -236,7 +361,7 @@
     font-weight: 600;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     transition: transform 0.2s ease;
-    z-index: 99;
+    z-index: 150;
     max-width: calc(100vw - 28px);
     text-align: center;
   }
@@ -245,80 +370,90 @@
 </head>
 <body>
   <div class="header">
-    <div class="title">Thermal Killer Z9 CN</div>
-    <span class="badge" id="verBadge">v1.2</span>
+    <div class="header-left">
+      <div class="title">Thermal Killer Z9 CN</div>
+      <span class="badge" id="verBadge">v1.2</span>
+    </div>
+    <button type="button" class="lang-btn" id="btnLang" aria-haspopup="dialog" aria-controls="langModal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="2" y1="12" x2="22" y2="12"></line>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+      </svg>
+      <span id="langBtnText">...</span>
+    </button>
   </div>
 
   <div class="card">
     <div class="power-bar">
       <div>
-        <div class="power-status" id="stRun">Đang kiểm tra...</div>
+        <div class="power-status" id="stRun">...</div>
         <div class="power-sub" id="stSub">iQOO Z9 CN (V2361A / SM7550)</div>
       </div>
-      <button class="power-btn off" id="btnPower">...</button>
+      <button type="button" class="power-btn off" id="btnPower">...</button>
     </div>
   </div>
 
   <div class="card">
     <div class="section-title">
-      <span>Thông số trực tiếp</span>
-      <span id="liveTick" style="font-size:11px;color:var(--muted);text-transform:none;">Tự cập nhật 3s</span>
+      <span data-i18n="liveTitle">...</span>
+      <span id="liveTick" data-i18n="liveAuto3s" style="font-size:11px;color:var(--muted);text-transform:none;">...</span>
     </div>
     <div class="grid3">
       <div class="metric">
-        <div class="mk">Pin</div>
+        <div class="mk" data-i18n="metricBattery">...</div>
         <div class="mv" id="tBat">--</div>
       </div>
       <div class="metric">
-        <div class="mk">Mặt lưng (Skin)</div>
+        <div class="mk" data-i18n="metricSkin">...</div>
         <div class="mv" id="tSkin">--</div>
       </div>
       <div class="metric">
-        <div class="mk">Vỏ game (Shell)</div>
+        <div class="mk" data-i18n="metricShell">...</div>
         <div class="mv" id="tShell">--</div>
       </div>
     </div>
     <div class="grid3">
       <div class="metric">
-        <div class="mk">CPU Cụm 0</div>
+        <div class="mk" data-i18n="metricCpu0">...</div>
         <div class="mv" id="cP0">--</div>
-        <div class="ms" id="mP0">max --</div>
+        <div class="ms" id="mP0">--</div>
       </div>
       <div class="metric">
-        <div class="mk">CPU Cụm 4</div>
+        <div class="mk" data-i18n="metricCpu4">...</div>
         <div class="mv" id="cP4">--</div>
-        <div class="ms" id="mP4">max --</div>
+        <div class="ms" id="mP4">--</div>
       </div>
       <div class="metric">
-        <div class="mk">CPU Cụm 7</div>
+        <div class="mk" data-i18n="metricCpu7">...</div>
         <div class="mv" id="cP7">--</div>
-        <div class="ms" id="mP7">max --</div>
+        <div class="ms" id="mP7">--</div>
       </div>
     </div>
     <div class="grid2">
       <div class="metric">
-        <div class="mk">GPU Adreno 720</div>
+        <div class="mk" data-i18n="metricGpu">...</div>
         <div class="mv" id="gClk">--</div>
-        <div class="ms" id="gSub">tải --%</div>
+        <div class="ms" id="gSub">--</div>
       </div>
       <div class="metric">
-        <div class="mk">Hệ thống nhiệt</div>
+        <div class="mk" data-i18n="metricThermalSys">...</div>
         <div class="mv" id="sTe">--</div>
         <div class="ms" id="sFla">FLA: --</div>
       </div>
     </div>
     <div class="btn-row">
-      <button class="btn" id="btnRefresh">Làm mới ngay</button>
-      <button class="btn" id="btnReset">Khôi phục mặc định</button>
+      <button type="button" class="btn" id="btnRefresh" data-i18n="btnRefresh">...</button>
+      <button type="button" class="btn" id="btnReset" data-i18n="btnReset">...</button>
     </div>
   </div>
 
   <div class="card">
-    <div class="section-title">Khóa cứng xung trần (Tùy chọn)</div>
+    <div class="section-title" data-i18n="lockSectionTitle">...</div>
     <div class="row">
       <div class="row-info">
-        <div class="row-name">Khóa cứng GPU 975 MHz <span class="warn-tag">TẮT MẶC ĐỊNH</span></div>
-        <div class="row-desc">Ép sàn GPU ở mức cao nhất (min_pwrlevel=0). Tốn pin &amp; nóng hơn, nên dùng kèm quạt sò lạnh. Tự trả zin khi tắt module.</div>
+        <div class="row-name"><span data-i18n="gpuLockTitle">...</span> <span class="warn-tag" data-i18n="offByDefault">...</span></div>
+        <div class="row-desc" data-i18n="gpuLockDesc">...</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="sw_gpu_lock_max" data-key="gpu_lock_max" data-on="on" data-off="off" />
@@ -327,8 +462,8 @@
     </div>
     <div class="row">
       <div class="row-info">
-        <div class="row-name">Khóa cứng CPU tối đa <span class="warn-tag">TẮT MẶC ĐỊNH</span></div>
-        <div class="row-desc">Giữ cứng cả 3 cụm 1.80 / 2.40 / 2.63 GHz. Chỉ nên bật khi test benchmark hoặc kẹp quạt sò lạnh mạnh. Tự trả zin khi tắt module.</div>
+        <div class="row-name"><span data-i18n="cpuLockTitle">...</span> <span class="warn-tag" data-i18n="offByDefault">...</span></div>
+        <div class="row-desc" data-i18n="cpuLockDesc">...</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="sw_cpu_lock_max" data-key="cpu_lock_max" data-on="on" data-off="off" />
@@ -338,11 +473,11 @@
   </div>
 
   <div class="card">
-    <div class="section-title">Tùy chỉnh tắt bóp nhiệt</div>
+    <div class="section-title" data-i18n="thermalSectionTitle">...</div>
     <div class="row">
       <div class="row-info">
-        <div class="row-name">Mở khóa FPS gốc (60/90/120Hz)</div>
-        <div class="row-desc">Tắt thermal_fps_adjuster &amp; DisplayModeDirector skin throttle.</div>
+        <div class="row-name" data-i18n="fpsModeTitle">...</div>
+        <div class="row-desc" data-i18n="fpsModeDesc">...</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="sw_fps_mode" data-key="fps_mode" data-on="unlock" data-off="off" />
@@ -351,8 +486,8 @@
     </div>
     <div class="row">
       <div class="row-info">
-        <div class="row-name">Mở khóa trần GPU (975 MHz)</div>
-        <div class="row-desc">Giữ trần max_clock_mhz = 975 MHz &amp; thermal_pwrlevel = 0 (vẫn tự hạ xung khi nhẹ).</div>
+        <div class="row-name" data-i18n="gpuModeTitle">...</div>
+        <div class="row-desc" data-i18n="gpuModeDesc">...</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="sw_gpu_mode" data-key="gpu_mode" data-on="unlock" data-off="off" />
@@ -361,8 +496,8 @@
     </div>
     <div class="row">
       <div class="row-info">
-        <div class="row-name">Tắt giới hạn RSC FLA</div>
-        <div class="row-desc">Đặt fla_enable = 0 &amp; min_cap = 1000 để tránh bóp khung hình ngầm.</div>
+        <div class="row-name" data-i18n="flaModeTitle">...</div>
+        <div class="row-desc" data-i18n="flaModeDesc">...</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="sw_fla_mode" data-key="fla_mode" data-on="disable" data-off="observe" />
@@ -371,8 +506,8 @@
     </div>
     <div class="row">
       <div class="row-info">
-        <div class="row-name">Giữ trần xung CPU</div>
-        <div class="row-desc">Liên tục giữ scaling_max_freq ở mức tối đa 1.80 / 2.40 / 2.63 GHz.</div>
+        <div class="row-name" data-i18n="capModeTitle">...</div>
+        <div class="row-desc" data-i18n="capModeDesc">...</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="sw_cap_mode" data-key="cap_mode" data-on="force" data-off="manual" />
@@ -380,33 +515,176 @@
       </label>
     </div>
     <div style="padding-top:10px;border-top:1px solid #202736;">
-      <div class="row-name">Bảo vệ quá nhiệt tự động (temp_guard)</div>
-      <div class="row-desc">Tự tạm trả điều khiển nhiệt &amp; mở khóa sàn CPU/GPU nếu nhiệt SoC chạm ngưỡng:</div>
+      <div class="row-name" data-i18n="tempGuardTitle">...</div>
+      <div class="row-desc" data-i18n="tempGuardDesc">...</div>
       <div class="seg-row" id="guardRow">
-        <button class="seg" data-guard="off">Tắt</button>
-        <button class="seg" data-guard="70">70°C</button>
-        <button class="seg" data-guard="75">75°C</button>
-        <button class="seg" data-guard="80">80°C</button>
-        <button class="seg" data-guard="85">85°C</button>
+        <button type="button" class="seg" data-guard="off" data-i18n="guardOff">...</button>
+        <button type="button" class="seg" data-guard="70">70°C</button>
+        <button type="button" class="seg" data-guard="75">75°C</button>
+        <button type="button" class="seg" data-guard="80">80°C</button>
+        <button type="button" class="seg" data-guard="85">85°C</button>
       </div>
     </div>
   </div>
 
   <div class="note">
-    Nên TẮT module khi không chơi game để máy mát &amp; tiết kiệm pin.<br />
-    Mọi thay đổi có hiệu lực trong vài giây (chu kỳ canh 10s, không dừng vperf/perfservice) — không cần khởi động lại.
+    <span data-i18n="noteLine1">...</span><br />
+    <span data-i18n="noteLine2">...</span>
+  </div>
+
+  <div class="modal-backdrop" id="langModal" role="dialog" aria-modal="true" aria-labelledby="langModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="modal-title" id="langModalTitle" data-i18n="langModalTitle">...</div>
+        <button type="button" class="modal-close" id="btnLangClose" data-i18n="langClose">...</button>
+      </div>
+      <div class="lang-list" id="langList"></div>
+    </div>
   </div>
 
   <div id="toast"></div>
 
+<script src="i18n.js"></script>
 <script>
 (function () {
   "use strict";
   var CTL = "/data/adb/modules/vivo_iqoo_thermal_killer/tk_ctl.sh";
+  var STORAGE_LANG_KEY = "tk_ui_lang";
+  var I18N = window.TK_I18N;
   var cbSeq = 0;
   var busy = false;
   var pollTimer = null;
   var toastTimer = null;
+  var lastData = null;
+  var deviceLocale = "";
+  var langPref = loadSavedLangPref();
+  var activeLang = I18N.resolveLang(langPref, deviceLocale);
+  var pendingLangSave = false;
+
+  function loadSavedLangPref() {
+    try {
+      var v = window.localStorage && window.localStorage.getItem(STORAGE_LANG_KEY);
+      if (v && I18N.isValidPref(v)) return v;
+    } catch (e) {}
+    return "auto";
+  }
+
+  function saveLocalLangPref(pref) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(STORAGE_LANG_KEY, pref);
+    } catch (e) {}
+  }
+
+  function tr(key, params) {
+    return I18N.t(activeLang, key, params);
+  }
+
+  function applyStaticI18n() {
+    activeLang = I18N.resolveLang(langPref, deviceLocale);
+    document.documentElement.lang = activeLang;
+    document.getElementById("langBtnText").textContent = tr("langButton");
+    var nodes = document.querySelectorAll("[data-i18n]");
+    for (var i = 0; i < nodes.length; i++) {
+      var k = nodes[i].getAttribute("data-i18n");
+      if (k) nodes[i].textContent = tr(k);
+    }
+    if (document.getElementById("langModal").classList.contains("open")) {
+      renderLangModal();
+    }
+  }
+
+  function renderLangModal() {
+    var list = document.getElementById("langList");
+    var rawLocale = I18N.detectSystemLocale(deviceLocale);
+    var detectedCode = I18N.mapLocaleToLang(rawLocale);
+    var detectedName = (I18N.LANG_META[detectedCode] && I18N.LANG_META[detectedCode].nativeName) || "English";
+    var autoSub = rawLocale
+      ? tr("langAutoSub", { lang: detectedName, locale: rawLocale })
+      : tr("langAutoSubNoLocale", { lang: detectedName });
+
+    var items = [
+      { value: "auto", name: tr("langAutoTitle"), sub: autoSub }
+    ];
+    for (var i = 0; i < I18N.SUPPORTED_LANGS.length; i++) {
+      var code = I18N.SUPPORTED_LANGS[i];
+      var meta = I18N.LANG_META[code];
+      items.push({ value: code, name: meta.nativeName, sub: code });
+    }
+
+    list.innerHTML = "";
+    for (var j = 0; j < items.length; j++) {
+      var it = items[j];
+      var isSel = langPref === it.value;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lang-opt" + (isSel ? " active" : "");
+      btn.setAttribute("data-lang-choice", it.value);
+
+      var main = document.createElement("div");
+      main.className = "lang-opt-main";
+
+      var nameEl = document.createElement("div");
+      nameEl.className = "lang-opt-name";
+      nameEl.textContent = it.name;
+      main.appendChild(nameEl);
+
+      if (it.sub) {
+        var subEl = document.createElement("div");
+        subEl.className = "lang-opt-sub";
+        subEl.textContent = it.sub;
+        main.appendChild(subEl);
+      }
+
+      btn.appendChild(main);
+      if (isSel) {
+        var chk = document.createElement("span");
+        chk.className = "lang-check";
+        chk.textContent = "✓";
+        btn.appendChild(chk);
+      }
+      list.appendChild(btn);
+    }
+  }
+
+  function openLangModal() {
+    renderLangModal();
+    document.getElementById("langModal").classList.add("open");
+  }
+
+  function closeLangModal() {
+    document.getElementById("langModal").classList.remove("open");
+  }
+
+  function selectLanguage(choice) {
+    if (!I18N.isValidPref(choice)) return;
+    langPref = choice;
+    saveLocalLangPref(choice);
+    applyStaticI18n();
+    if (lastData) render(lastData, true);
+    closeLangModal();
+
+    var label = choice === "auto"
+      ? tr("langAutoTitle")
+      : (I18N.LANG_META[choice] ? I18N.LANG_META[choice].nativeName : choice);
+    toast(tr("toastLangChanged", { lang: label }));
+
+    if (typeof ksu !== "undefined" && ksu && typeof ksu.exec === "function") {
+      pendingLangSave = true;
+      exec("sh " + CTL + " set ui_lang " + choice).then(function (r) {
+        if (r.code === 0) {
+          var parsed = parseJson(r.stdout);
+          lastData = parsed;
+          if (parsed && parsed.sysLocale) {
+            deviceLocale = parsed.sysLocale;
+            applyStaticI18n();
+          }
+          render(parsed, true);
+        }
+      }).catch(function () {}).finally(function () {
+        pendingLangSave = false;
+      });
+    }
+  }
 
   function toast(msg) {
     var el = document.getElementById("toast");
@@ -419,7 +697,7 @@
   function exec(cmd) {
     return new Promise(function (resolve, reject) {
       if (typeof ksu === "undefined" || !ksu || typeof ksu.exec !== "function") {
-        reject(new Error("Chỉ chạy trong KernelSU WebUI"));
+        reject(new Error(tr("errKsuOnly")));
         return;
       }
       var cb = "__tk_cb_" + (++cbSeq) + "_" + Date.now();
@@ -428,7 +706,7 @@
         if (!done) {
           done = true;
           try { delete window[cb]; } catch (e) {}
-          reject(new Error("Hết thời gian chờ"));
+          reject(new Error(tr("errTimeout")));
         }
       }, 10000);
       window[cb] = function (code, stdout, stderr) {
@@ -470,29 +748,61 @@
     return { text: c.toFixed(1) + "°C", cls: cls };
   }
 
+  function fmtTeState(raw) {
+    var s = String(raw || "stopped").toLowerCase();
+    if (s === "stopped") return tr("teStopped");
+    if (s === "running") return tr("teRunning");
+    return raw || tr("teStopped");
+  }
+
   function setBusy(flag) {
     busy = flag;
     var els = document.querySelectorAll("input, button");
-    for (var i = 0; i < els.length; i++) els[i].disabled = flag;
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.id === "btnLang" || el.id === "btnLangClose" || el.classList.contains("lang-opt")) {
+        continue;
+      }
+      el.disabled = flag;
+    }
   }
 
-  function render(d) {
+  function render(d, skipLangSync) {
     if (!d) return;
+    lastData = d;
+
+    var localeChanged = false;
+    if (typeof d.sysLocale === "string" && d.sysLocale !== deviceLocale) {
+      deviceLocale = d.sysLocale;
+      localeChanged = true;
+    }
+    if (!skipLangSync && !pendingLangSave && d.cfg && d.cfg.ui_lang && I18N.isValidPref(d.cfg.ui_lang)) {
+      if (d.cfg.ui_lang !== langPref) {
+        langPref = d.cfg.ui_lang;
+        saveLocalLangPref(langPref);
+        localeChanged = true;
+      }
+    }
+    if (localeChanged) {
+      applyStaticI18n();
+    }
+
     document.getElementById("verBadge").textContent = d.version || "v1.2";
     var runEl = document.getElementById("stRun");
     var subEl = document.getElementById("stSub");
     var pBtn = document.getElementById("btnPower");
+    var model = d.model || "V2361A";
     if (d.running) {
-      runEl.textContent = "ĐANG BẬT · Tắt bóp nhiệt";
+      runEl.textContent = tr("statusOnTitle");
       runEl.className = "power-status ok";
-      subEl.textContent = (d.model || "V2361A") + " · Daemon PID " + d.pid;
-      pBtn.textContent = "Đang BẬT";
+      subEl.textContent = tr("statusOnSub", { model: model, pid: d.pid || "" });
+      pBtn.textContent = tr("powerBtnOn");
       pBtn.className = "power-btn on";
     } else {
-      runEl.textContent = "ĐANG TẮT · Đã trả zin 100%";
+      runEl.textContent = tr("statusOffTitle");
       runEl.className = "power-status";
-      subEl.textContent = (d.model || "V2361A") + " · Bấm nút bên phải để bật";
-      pBtn.textContent = "Đang TẮT";
+      subEl.textContent = tr("statusOffSub", { model: model });
+      pBtn.textContent = tr("powerBtnOff");
       pBtn.className = "power-btn off";
     }
 
@@ -505,21 +815,25 @@
 
     if (d.cpu) {
       document.getElementById("cP0").textContent = fmtGhz(d.cpu.p0[0]);
-      document.getElementById("mP0").textContent = "trần " + fmtGhz(d.cpu.p0[1]);
+      document.getElementById("mP0").textContent = tr("cpuCapLabel", { freq: fmtGhz(d.cpu.p0[1]) });
       document.getElementById("cP4").textContent = fmtGhz(d.cpu.p4[0]);
-      document.getElementById("mP4").textContent = "trần " + fmtGhz(d.cpu.p4[1]);
+      document.getElementById("mP4").textContent = tr("cpuCapLabel", { freq: fmtGhz(d.cpu.p4[1]) });
       document.getElementById("cP7").textContent = fmtGhz(d.cpu.p7[0]);
-      document.getElementById("mP7").textContent = "trần " + fmtGhz(d.cpu.p7[1]);
+      document.getElementById("mP7").textContent = tr("cpuCapLabel", { freq: fmtGhz(d.cpu.p7[1]) });
     }
     if (d.gpu) {
       document.getElementById("gClk").textContent = d.gpu.cur + " / " + d.gpu.max + " MHz";
-      document.getElementById("gSub").textContent =
-        "tải " + d.gpu.busy + "% · " + (Number(d.gpu.minPwr) === 0 ? "Đang khóa trần" : "Tự động");
+      document.getElementById("gSub").textContent = tr("gpuSubFmt", {
+        busy: d.gpu.busy,
+        mode: Number(d.gpu.minPwr) === 0 ? tr("gpuModeLocked") : tr("gpuModeAuto")
+      });
     }
     if (d.sys) {
-      document.getElementById("sTe").textContent = "TE: " + (d.sys.te || "stopped");
-      document.getElementById("sFla").textContent =
-        "FLA=" + d.sys.fla + " · TFA=" + (d.sys.tfa === "false" ? "OFF" : "ON");
+      document.getElementById("sTe").textContent = tr("teLabel", { state: fmtTeState(d.sys.te) });
+      document.getElementById("sFla").textContent = tr("flaTfaFmt", {
+        fla: d.sys.fla,
+        tfa: d.sys.tfa === "false" ? tr("stateOff") : tr("stateOn")
+      });
     }
 
     if (d.cfg) {
@@ -541,46 +855,76 @@
       var s = lines[i].trim();
       if (s.charAt(0) === "{") return JSON.parse(s);
     }
-    throw new Error("Dữ liệu JSON không hợp lệ");
+    throw new Error(tr("errInvalidJson"));
   }
 
-  function runCtl(args, msg, silent) {
+  function runCtl(args, msgFnOrText, silent) {
     if (!silent) setBusy(true);
     return exec("sh " + CTL + " " + args).then(function (r) {
       if (r.code !== 0) throw new Error(r.stderr || r.stdout || ("Exit " + r.code));
       render(parseJson(r.stdout));
-      if (msg) toast(msg);
+      if (msgFnOrText) {
+        toast(typeof msgFnOrText === "function" ? msgFnOrText() : msgFnOrText);
+      }
     }).catch(function (err) {
-      if (!silent) toast("Lỗi: " + (err && err.message ? err.message : err));
+      if (!silent) toast(tr("errPrefix", { msg: err && err.message ? err.message : err }));
     }).finally(function () {
       if (!silent) setBusy(false);
     });
   }
 
+  document.getElementById("btnLang").addEventListener("click", openLangModal);
+  document.getElementById("btnLangClose").addEventListener("click", closeLangModal);
+  document.getElementById("langModal").addEventListener("click", function (e) {
+    if (e.target === this) closeLangModal();
+  });
+  document.getElementById("langList").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("[data-lang-choice]") : null;
+    if (!btn) {
+      var cur = e.target;
+      while (cur && cur !== this && !cur.getAttribute("data-lang-choice")) cur = cur.parentNode;
+      btn = cur && cur !== this ? cur : null;
+    }
+    if (!btn) return;
+    selectLanguage(btn.getAttribute("data-lang-choice"));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && document.getElementById("langModal").classList.contains("open")) {
+      closeLangModal();
+    }
+  });
+
   document.getElementById("btnPower").addEventListener("click", function () {
-    if (!busy) runCtl("toggle", "Đã chuyển trạng thái Thermal Killer!");
+    if (!busy) runCtl("toggle", function () { return tr("toastToggled"); });
   });
 
   document.getElementById("btnRefresh").addEventListener("click", function () {
-    if (!busy) runCtl("status", "Đã làm mới thông số!");
+    if (!busy) runCtl("status", function () { return tr("toastRefreshed"); });
   });
 
   document.getElementById("btnReset").addEventListener("click", function () {
-    if (!busy) runCtl("reset", "Đã khôi phục mặc định (tắt khóa trần CPU/GPU)!");
+    if (!busy) runCtl("reset", function () { return tr("toastReset"); });
   });
 
   document.addEventListener("change", function (e) {
     var sw = e.target;
     if (!sw || !sw.dataset || !sw.dataset.key || busy) return;
-    var val = sw.checked ? sw.dataset.on : sw.dataset.off;
-    runCtl("set " + sw.dataset.key + " " + val, (sw.checked ? "Đã BẬT " : "Đã TẮT ") + sw.dataset.key);
+    var key = sw.dataset.key;
+    var checked = sw.checked;
+    var val = checked ? sw.dataset.on : sw.dataset.off;
+    runCtl("set " + key + " " + val, function () {
+      var label = tr("setting_" + key);
+      return tr(checked ? "toastSettingOn" : "toastSettingOff", { name: label });
+    });
   });
 
   document.getElementById("guardRow").addEventListener("click", function (e) {
     var btn = e.target;
     if (!btn || !btn.dataset || !btn.dataset.guard || busy) return;
     var g = btn.dataset.guard;
-    runCtl("set temp_guard " + g, g === "off" ? "Đã tắt bảo vệ quá nhiệt" : "Đặt bảo vệ quá nhiệt: " + g + "°C");
+    runCtl("set temp_guard " + g, function () {
+      return g === "off" ? tr("toastGuardOff") : tr("toastGuardSet", { temp: g });
+    });
   });
 
   function startPoll() {
@@ -594,6 +938,7 @@
     if (!document.hidden && !busy) runCtl("status", null, true);
   });
 
+  applyStaticI18n();
   runCtl("status").then(startPoll);
 })();
 </script>

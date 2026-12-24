@@ -113,6 +113,8 @@ emit_json() {
   _te=$(getprop init.svc.thermal-engine 2>/dev/null | tr -d '\r\n"')
   _fla=$(cat /sys/rsc/fas/fla_enable 2>/dev/null | tr -dc '0-9')
   _tfa=$(getprop persist.debug.rms.thermal_fps_adjuster 2>/dev/null | tr -d '\r\n"')
+  _sysloc=$(getprop persist.sys.locale 2>/dev/null | tr -dc 'A-Za-z0-9_-')
+  [ -z "$_sysloc" ] && _sysloc=$(getprop ro.product.locale 2>/dev/null | tr -dc 'A-Za-z0-9_-')
 
   _cap=$(read_val cap_mode force)
   _flam=$(read_val fla_mode disable)
@@ -121,14 +123,19 @@ emit_json() {
   _guard=$(read_val temp_guard off)
   _glock=$(read_val gpu_lock_max off)
   _clock=$(read_val cpu_lock_max off)
+  _uilang=$(read_val ui_lang auto)
+  case "$_uilang" in
+    auto|vi|en|ru|zh|zh-TW) ;;
+    *) _uilang="auto" ;;
+  esac
 
-  printf '{"version":"v1.2","model":"%s","running":%s,"pid":"%s","cpu":{"p0":[%s,%s],"p4":[%s,%s],"p7":[%s,%s]},"gpu":{"cur":%s,"max":%s,"busy":%s,"minPwr":%s,"thermPwr":%s},"temp":{"bat":%s,"skin":%s,"shell":%s},"sys":{"te":"%s","fla":%s,"tfa":"%s"},"cfg":{"cap_mode":"%s","fla_mode":"%s","gpu_mode":"%s","fps_mode":"%s","temp_guard":"%s","gpu_lock_max":"%s","cpu_lock_max":"%s"}}\n' \
-    "${_model:-V2361A}" "$_run" "$_pid" \
+  printf '{"version":"v1.2","model":"%s","sysLocale":"%s","running":%s,"pid":"%s","cpu":{"p0":[%s,%s],"p4":[%s,%s],"p7":[%s,%s]},"gpu":{"cur":%s,"max":%s,"busy":%s,"minPwr":%s,"thermPwr":%s},"temp":{"bat":%s,"skin":%s,"shell":%s},"sys":{"te":"%s","fla":%s,"tfa":"%s"},"cfg":{"cap_mode":"%s","fla_mode":"%s","gpu_mode":"%s","fps_mode":"%s","temp_guard":"%s","gpu_lock_max":"%s","cpu_lock_max":"%s","ui_lang":"%s"}}\n' \
+    "${_model:-V2361A}" "$_sysloc" "$_run" "$_pid" \
     "${_p0c:-0}" "${_p0m:-0}" "${_p4c:-0}" "${_p4m:-0}" "${_p7c:-0}" "${_p7m:-0}" \
     "${_gc:-0}" "${_gm:-0}" "${_gb:-0}" "${_gmp:-7}" "${_gtp:-0}" \
     "${_bat:-0}" "${_skin:-0}" "${_shell:-0}" \
     "${_te:-stopped}" "${_fla:-0}" "${_tfa:-false}" \
-    "$_cap" "$_flam" "$_gpum" "$_fpsm" "$_guard" "$_glock" "$_clock"
+    "$_cap" "$_flam" "$_gpum" "$_fpsm" "$_guard" "$_glock" "$_clock" "$_uilang"
 }
 
 case "$1" in
@@ -149,6 +156,7 @@ case "$1" in
       fps_mode)       case "$_v" in unlock|off) ;; *) exit 1 ;; esac ;;
       gpu_lock_max)   case "$_v" in on|off) ;; *) exit 1 ;; esac ;;
       cpu_lock_max)   case "$_v" in on|off) ;; *) exit 1 ;; esac ;;
+      ui_lang)        case "$_v" in auto|vi|en|ru|zh|zh-TW) ;; *) exit 1 ;; esac ;;
       temp_guard)
         case "$_v" in
           off|65|70|75|80|85|90) ;;
@@ -159,6 +167,10 @@ case "$1" in
     esac
     printf '%s\n' "$_v" > "$MODDIR/$_k"
     chmod 0644 "$MODDIR/$_k" 2>/dev/null
+    if [ "$_k" = "ui_lang" ]; then
+      emit_json
+      exit 0
+    fi
     touch "$MODDIR/.reload" 2>/dev/null
 
     # Immediate apply/restore when toggled from WebUI (no OFF->ON or reboot needed)

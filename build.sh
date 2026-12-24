@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-OUT="thermal_killer_z9_cn_v1.2.zip"
+OUT="thermal_killer_z9_cn_v1.2.1.zip"
 rm -f "$OUT"
 python3 - <<'PY'
 import zipfile, os
 
-out_zip = "thermal_killer_z9_cn_v1.2.zip"
+out_zip = "thermal_killer_z9_cn_v1.2.1.zip"
 include_files = [
     "META-INF/com/google/android/update-binary",
     "META-INF/com/google/android/updater-script",
@@ -17,6 +17,7 @@ include_files = [
     "service.sh",
     "tk_ctl.sh",
     "uninstall.sh",
+    "webroot/i18n.js",
     "webroot/index.html",
 ]
 
